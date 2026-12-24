@@ -109,19 +109,21 @@ describe("game engine", () => {
     playCards(game, "player-1", ["test-2"]);
     expect(game.direction).toBe(-1);
     expect(game.currentPlayerIndex).toBe(2);
-    expect(game.players[0].hand).toHaveLength(1);
+    expect(game.players[0].hand).toHaveLength(2);
   });
 
   it("allows matching demon pairs to beat a single disciple card, but rejects mixed ranks", () => {
     const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
     const deck = createDeck();
     const demon4 = { ...deck.find(c => c.rank === "4")!, id: "demon-4" };
+    const demon4b = { ...deck.filter(c => c.rank === "4")[1], id: "demon-4b" };
     const demonQ = { ...deck.find(c => c.rank === "Q")!, id: "demon-Q" };
-    game.players[0].hand = [demon4, demonQ];
+    game.players[0].hand = [demon4, demon4b, demonQ];
     game.tablePlay = { cards: [{ ...deck.find(c => c.rank === "3")!, id: "disciple-3" }], kind: "normal", playerId: "player-2" };
-    expect(getLegalPlays(game, "player-1")).toContainEqual([demon4, demonQ]);
-    playCards(game, "player-1", ["demon-4", "demon-Q"]);
-    expect(game.tablePlay?.cards.map(c => c.id)).toEqual(["demon-4", "demon-Q"]);
+    expect(getLegalPlays(game, "player-1")).toContainEqual([demon4, demon4b]);
+    expect(getLegalPlays(game, "player-1")).not.toContainEqual([demon4, demonQ]);
+    playCards(game, "player-1", ["demon-4", "demon-4b"]);
+    expect(game.tablePlay?.cards.map(c => c.id)).toEqual(["demon-4", "demon-4b"]);
   });
 
   it("draws one card after a play, but the final card wins without drawing", () => {
