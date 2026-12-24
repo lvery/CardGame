@@ -7,6 +7,22 @@ export interface GameOptions {
   random?: () => number;
 }
 
+const DISCIPLES = ["3", "5", "8"];
+const DEMONS = ["4", "6", "7", "9", "J", "Q", "K"];
+
+function isDemon(card: Card): boolean {
+  return DEMONS.includes(card.rank);
+}
+
+function isDemonPairAgainstDisciple(cards: Card[], table: TablePlay | null): boolean {
+  return cards.length === 2 &&
+    cards.every(isDemon) &&
+    !!table &&
+    table.kind === "normal" &&
+    table.cards.length === 1 &&
+    DISCIPLES.includes(table.cards[0].rank);
+}
+
 export function createGame(options: GameOptions): GameState {
   if (options.playerNames.length < 2 || options.playerNames.length > 6) {
     throw new Error("玩家人数必须为 2–6 人");
@@ -50,7 +66,15 @@ function collectTable(state: GameState, playerIndex: number): void {
   state.roundNumber += 1;
 }
 
-function finishIfNeeded(state: GameState): void {
+function finishIfNeeded(state: GameState, playerWhoPlayed?: Player): void {
+  // Emptying the hand is the immediate win condition; the winning player does not draw.
+  if (playerWhoPlayed && playerWhoPlayed.hand.length === 0) {
+    playerWhoPlayed.finished = true;
+    state.status = "finished";
+    state.winnerId = playerWhoPlayed.id;
+    state.skippedPlayerId = null;
+    return;
+  }
   const active = activePlayers(state);
   if (active.length <= 1) {
     const last = active[0];
@@ -69,10 +93,15 @@ function finishIfNeeded(state: GameState): void {
 function canBeat(cards: Card[], table: TablePlay | null): boolean {
   if (cards.length === 1 && isFunctionCard(cards[0])) return true;
   if (!table || table.kind !== "normal") return true;
+  if (isDemonPairAgainstDisciple(cards, table)) return true;
   if (cards.length !== table.cards.length || cards.some(isFunctionCard)) return false;
   if (cards.length === 1 && isJoker(cards[0])) return true;
   if (cards.some(isJoker)) return false;
   return compareSingle(cards[0], table.cards[0]) > 0;
+}
+
+function isLegalSelection(cards: Card[], table: TablePlay | null): boolean {
+  return isValidGroup(cards) || isDemonPairAgainstDisciple(cards, table);
 }
 
 export function getLegalPlays(state: GameState, playerId: string): Card[][] {
@@ -85,7 +114,7 @@ export function getLegalPlays(state: GameState, playerId: string): Card[][] {
   for (let i = 0; i < player.hand.length; i++) {
     for (let j = i + 1; j < player.hand.length; j++) {
       const pair = [player.hand[i], player.hand[j]];
-      if (isValidGroup(pair) && canBeat(pair, state.tablePlay)) legal.push(pair);
+      if (isLegalSelection(pair, state.tablePlay) && canBeat(pair, state.tablePlay)) legal.push(pair);
       for (let k = j + 1; k < player.hand.length; k++) {
         const triple = [...pair, player.hand[k]];
         if (isValidGroup(triple) && canBeat(triple, state.tablePlay)) legal.push(triple);
@@ -104,22 +133,27 @@ export function playCards(state: GameState, playerId: string, cardIds: string[])
   const cards = cardIds.map(id => player.hand.find(card => card.id === id));
   if (cards.some(card => !card)) throw new Error("出牌包含无效卡牌");
   const selected = cards as Card[];
-  if (!isValidGroup(selected) || !canBeat(selected, state.tablePlay)) throw new Error("这组牌不能压制当前桌面牌");
+  if (!isLegalSelection(selected, state.tablePlay) || !canBeat(selected, state.tablePlay)) {
+    throw new Error("这组牌不能压制当前桌面牌");
+  }
 
   player.hand = player.hand.filter(card => !cardIds.includes(card.id));
   const isSkip = selected.length === 1 && selected[0].rank === "A";
   const isReverse = selected.length === 1 && selected[0].rank === "2";
 
   if (isSkip || isReverse) {
-    // 功能牌立即进入弃牌堆，不替换桌面正在比较的普通牌型。
     state.discardPile.push(...selected);
     if (isReverse) state.direction = state.direction === 1 ? -1 : 1;
   } else {
     state.tablePlay = { cards: selected, kind: "normal", playerId };
   }
 
-  if (player.hand.length === 0) player.finished = true;
-  finishIfNeeded(state);
+  // Draw one card after each play if the player still has cards and the draw pile is not empty.
+  if (player.hand.length > 0 && state.drawPile.length > 0) {
+    const drawn = state.drawPile.pop();
+    if (drawn) player.hand.push(drawn);
+  }
+  finishIfNeeded(state, player);
   if (state.status === "finished") return state;
 
   if (isSkip) {
