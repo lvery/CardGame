@@ -8,6 +8,7 @@
 - [x] 核心规则引擎初版
 - [x] 自动化测试与 GitHub Actions CI 配置
 - [ ] 完整验证全部规则边界
+- [x] 规则引擎到界面的展示模型
 - [ ] Cocos Creator 单机界面
 - [ ] 平台适配与在线对战
 
@@ -37,4 +38,4 @@ npm run typecheck
 - 过牌时收走桌面牌并成为下一轮先手。
 - 结算采用积分/趣味任务，不包含饮酒惩罚。
 
-完整规则以 `docs/rules.md` 为准。
+界面接入方案见 `docs/cocos-ui-plan.md`。完整规则以 `docs/rules.md` 为准。
