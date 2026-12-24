@@ -17,6 +17,7 @@ function isDemon(card: Card): boolean {
 function isDemonPairAgainstDisciple(cards: Card[], table: TablePlay | null): boolean {
   return cards.length === 2 &&
     cards.every(isDemon) &&
+    cards[0].rank === cards[1].rank &&
     !!table &&
     table.kind === "normal" &&
     table.cards.length === 1 &&
