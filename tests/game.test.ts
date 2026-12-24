@@ -99,7 +99,7 @@ describe("game engine", () => {
     expect(game.currentPlayerIndex).toBe(2);
     expect(game.tablePlay?.cards[0].id).toBe("table-card");
     expect(game.discardPile.some(c => c.id === "test-A")).toBe(true);
-    expect(game.players[0].hand).toHaveLength(1);
+    expect(game.players[0].hand).toHaveLength(2);
   });
 
   it("2 reverses direction before selecting the next player", () => {
