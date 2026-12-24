@@ -11,8 +11,8 @@
 ## 在 Cocos Creator 中接入
 
 1. 使用 Cocos Creator 3.8.x 新建 2D TypeScript 项目。
-2. 将仓库根目录的 `src/` 目录复制到 Creator 工程根目录，保留 `src/game` 和 `src/ui` 结构。
-3. 将本目录下的 `assets/scripts/` 复制到 Creator 工程的 `assets/scripts/`。
+2. 将仓库根目录的 `src/` 目录复制到 Creator 工程的 `assets/src/`，保留 `assets/src/game` 和 `assets/src/ui` 结构。
+3. 将本目录下的 `assets/` 内容复制到 Creator 工程的 `assets/`（即把 `scripts/` 放入 `assets/scripts/`）。
 4. 创建卡牌 Prefab：根节点添加 Button 和 CardButtonView；在 Inspector 中把 Button 与 Label 子节点分别拖入 `button`、`titleLabel` 属性。
 5. 创建主场景 Canvas，放置手牌容器、当前玩家/方向/牌堆/桌面/玩家列表/提示 Label，以及出牌和过牌 Button。
 6. 将 GameController 挂到场景节点，在 Inspector 中绑定所有引用和卡牌 Prefab。
@@ -20,6 +20,6 @@
 
 ## 注意
 
-- Creator 工程的 TypeScript 编译器需要能解析根目录 `src/` 下的相对导入。若项目使用自定义 tsconfig，请确保包含 `src/**/*.ts`。
+- 组件通过 `../src/` 导入规则层；因此请将规则源码放在 Creator 工程的 `assets/src/`，不要放在 `assets/` 目录之外。
 - 当前没有生成场景序列化文件、Prefab 资源或平台构建配置；这些资源建议由对应版本的 Creator 编辑器创建和保存。
 - 这是交互骨架，视觉布局、卡牌动画、选择高亮和完整结算界面仍需继续完善。
