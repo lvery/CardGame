@@ -1,7 +1,7 @@
 import { _decorator, Button, Component, Label, Node, Prefab, instantiate } from "cc";
-import { createGame, passTurn, playCards } from "../../../src/game/engine.js";
-import type { GameState } from "../../../src/game/types.js";
-import { createGameViewModel } from "../../../src/ui/presenter.js";
+import { createGame, passTurn, playCards } from "../src/game/engine.js";
+import type { GameState } from "../src/game/types.js";
+import { createGameViewModel } from "../src/ui/presenter.js";
 import { CardButtonView } from "./CardButtonView";
 
 const { ccclass, property } = _decorator;
