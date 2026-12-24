@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compareSingle, createDeck, dealCards, isValidGroup } from "../src/game/cards.js";
 import { createGame, getLegalPlays, getRoundResult, passTurn, playCards } from "../src/game/engine.js";
+import { createGameViewModel, toCardView } from "../src/ui/presenter.js";
 
 describe("cards", () => {
   it("creates a standard 54-card deck with unique ids", () => {
@@ -157,5 +158,33 @@ describe("game engine", () => {
     game.status = "finished";
     game.winnerId = "player-1";
     expect(getRoundResult(game).collectorId).toBe("player-1");
+  });
+});
+
+
+describe("game presentation model", () => {
+  it("maps card ranks, roles and suits into display data", () => {
+    expect(toCardView({ id: "hearts-5", rank: "5", suit: "hearts" })).toEqual({
+      id: "hearts-5", rank: "5", role: "孙悟空", suit: "红桃", color: "red"
+    });
+    expect(toCardView({ id: "joker-big", rank: "BJ", suit: "joker" }).role).toBe("如来");
+  });
+
+  it("builds a view model with player turn, hand, legal actions and piles", () => {
+    const game = createGame({ playerNames: ["玩家", "电脑甲", "电脑乙"], firstPlayerIndex: 0, random: () => 0.2 });
+    const view = createGameViewModel(game, "player-1");
+    expect(view.currentPlayerName).toBe("玩家");
+    expect(view.players[0].isCurrent).toBe(true);
+    expect(view.players[0].isLocal).toBe(true);
+    expect(view.localHand).toHaveLength(5);
+    expect(view.legalPlayIds.length).toBeGreaterThan(0);
+    expect(view.canPass).toBe(false);
+    expect(view.drawPileCount).toBe(41);
+    expect(view.directionLabel).toBe("顺时针");
+  });
+
+  it("rejects a local player id that is not part of the game", () => {
+    const game = createGame({ playerNames: ["玩家", "电脑"], firstPlayerIndex: 0 });
+    expect(() => createGameViewModel(game, "missing")).toThrow("找不到本地玩家");
   });
 });
