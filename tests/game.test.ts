@@ -112,7 +112,7 @@ describe("game engine", () => {
     expect(game.players[0].hand).toHaveLength(1);
   });
 
-  it("allows any two demon cards to beat a single disciple card", () => {
+  it("allows matching demon pairs to beat a single disciple card, but rejects mixed ranks", () => {
     const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
     const deck = createDeck();
     const demon4 = { ...deck.find(c => c.rank === "4")!, id: "demon-4" };
