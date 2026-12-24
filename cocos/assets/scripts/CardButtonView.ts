@@ -1,5 +1,5 @@
 import { _decorator, Button, Color, Component, Label } from "cc";
-import type { CardView } from "../../../src/ui/presenter.js";
+import type { CardView } from "../src/ui/presenter.js";
 
 const { ccclass, property } = _decorator;
 
