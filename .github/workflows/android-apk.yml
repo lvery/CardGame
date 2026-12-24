@@ -1,0 +1,115 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Rules tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Type check
+        run: npm run typecheck
+      - name: Build rules package
+        run: npm run build
+
+  android:
+    name: Build Android APK with Cocos Creator
+    needs: test
+    # This runner must have Cocos Creator 3.8.x and Android SDK/NDK/JDK installed.
+    # Configure it in GitHub: Settings -> Actions -> Runners.
+    runs-on: [self-hosted, Windows, X64, cocos-creator-3-8, android]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate build environment and project
+        shell: pwsh
+        env:
+          COCOS_CREATOR_CLI: ${{ vars.COCOS_CREATOR_CLI }}
+          COCOS_PROJECT_DIR: ${{ vars.COCOS_PROJECT_DIR }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:COCOS_CREATOR_CLI)) {
+            throw "Set repository variable COCOS_CREATOR_CLI to the full path of CocosCreator.exe."
+          }
+          if (-not (Test-Path $env:COCOS_CREATOR_CLI)) {
+            throw "Cocos Creator CLI was not found: $env:COCOS_CREATOR_CLI"
+          }
+          if ([string]::IsNullOrWhiteSpace($env:COCOS_PROJECT_DIR)) {
+            throw "Set repository variable COCOS_PROJECT_DIR to the Cocos project directory."
+          }
+          if (-not (Test-Path (Join-Path $env:COCOS_PROJECT_DIR "settings"))) {
+            throw "Cocos project folder is invalid or has not been created yet: $env:COCOS_PROJECT_DIR"
+          }
+          if (-not (Test-Path (Join-Path $env:COCOS_PROJECT_DIR "assets"))) {
+            throw "Cocos project is missing its assets directory."
+          }
+
+      - name: Build Android package
+        shell: pwsh
+        env:
+          COCOS_CREATOR_CLI: ${{ vars.COCOS_CREATOR_CLI }}
+          COCOS_PROJECT_DIR: ${{ vars.COCOS_PROJECT_DIR }}
+        run: |
+          $project = (Resolve-Path $env:COCOS_PROJECT_DIR).Path
+          $log = Join-Path $env:GITHUB_WORKSPACE "cocos-android-build.log"
+          $arguments = @(
+            "--project", $project,
+            "--build", "platform=android;debug=true;stage=make;buildPath=project://build;outputName=android"
+          )
+          $process = Start-Process -FilePath $env:COCOS_CREATOR_CLI -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+          "Cocos Creator exit code: $($process.ExitCode)" | Tee-Object -FilePath $log
+          # Cocos Creator 3.8 CLI documents 36 as a successful build exit code.
+          if ($process.ExitCode -ne 0 -and $process.ExitCode -ne 36) {
+            throw "Cocos Creator Android build failed with exit code $($process.ExitCode)."
+          }
+
+      - name: Locate APK
+        id: apk
+        shell: pwsh
+        env:
+          COCOS_PROJECT_DIR: ${{ vars.COCOS_PROJECT_DIR }}
+        run: |
+          $project = (Resolve-Path $env:COCOS_PROJECT_DIR).Path
+          $apk = Get-ChildItem -Path $project -Filter *.apk -File -Recurse |
+            Where-Object { $_.FullName -match '[\\/]build[\\/]app[\\/]publish[\\/]' -or $_.FullName -match '[\\/]outputs[\\/]apk[\\/]' } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $apk) {
+            throw "No APK was found. Check that Android SDK/NDK/JDK are configured and inspect the Cocos build log."
+          }
+          New-Item -ItemType Directory -Force -Path (Join-Path $env:GITHUB_WORKSPACE "dist") | Out-Null
+          $destination = Join-Path $env:GITHUB_WORKSPACE "dist/CardGame-android-debug.apk"
+          Copy-Item $apk.FullName $destination -Force
+          "apk_path=$destination" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CardGame-Android-APK
+          path: dist/CardGame-android-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/CardGame-android-debug.apk
