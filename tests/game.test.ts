@@ -17,9 +17,9 @@ describe("cards", () => {
 
   it("recognizes only same-rank normal groups up to three cards", () => {
     const deck = createDeck();
-    expect(isValidGroup([deck[0], deck[1]])).toBe(true);
-    expect(isValidGroup([deck[0], deck[4]])).toBe(false);
-    expect(isValidGroup([deck[0], deck[1], deck[2], deck[3]])).toBe(false);
+    expect(isValidGroup([deck[0], deck[13]])).toBe(true);
+    expect(isValidGroup([deck[0], deck[1]])).toBe(false);
+    expect(isValidGroup([deck[0], deck[13], deck[26], deck[39]])).toBe(false);
   });
 
   it("applies the disciple and demon hierarchy", () => {
@@ -37,7 +37,7 @@ describe("game engine", () => {
     const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 1, random: () => 0.2 });
     expect(game.players[1].hand).toHaveLength(5);
     expect(game.currentPlayerIndex).toBe(1);
-    expect(game.drawPile).toHaveLength(40);
+    expect(game.drawPile).toHaveLength(41);
   });
 
   it("rejects an out-of-turn action", () => {
