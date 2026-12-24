@@ -50,7 +50,7 @@ describe("cards", () => {
       expect(compareSingle(card(rank), card("10"))).toBeGreaterThan(0);
     }
     expect(compareSingle(card("4"), card("6"))).toBe(0);
-    expect(compareSingle(card("9"), card("J"))).toBe(0);
+    expect(compareSingle(card("9"), card("J")).toBe(0);
     expect(compareSingle(card("5"), card("4"))).toBeGreaterThan(0);
   });
 });
@@ -92,31 +92,57 @@ describe("game engine", () => {
   it("A skips exactly the next active player and keeps the table play", () => {
     const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
     const ace = createDeck().find(c => c.rank === "A")!;
-    game.players[0].hand = [{ ...ace, id: "test-A" }];
+    game.players[0].hand = [{ ...ace, id: "test-A" }, { ...createDeck().find(c => c.rank === "4")!, id: "extra" }];
     game.tablePlay = { cards: [{ ...createDeck()[0], id: "table-card" }], kind: "normal", playerId: "player-3" };
     playCards(game, "player-1", ["test-A"]);
     expect(game.skippedPlayerId).toBe("player-2");
     expect(game.currentPlayerIndex).toBe(2);
     expect(game.tablePlay?.cards[0].id).toBe("table-card");
     expect(game.discardPile.some(c => c.id === "test-A")).toBe(true);
+    expect(game.players[0].hand).toHaveLength(1);
   });
 
   it("2 reverses direction before selecting the next player", () => {
     const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
     const two = createDeck().find(c => c.rank === "2")!;
-    game.players[0].hand = [{ ...two, id: "test-2" }];
+    game.players[0].hand = [{ ...two, id: "test-2" }, { ...createDeck().find(c => c.rank === "4")!, id: "extra" }];
     playCards(game, "player-1", ["test-2"]);
     expect(game.direction).toBe(-1);
     expect(game.currentPlayerIndex).toBe(2);
+    expect(game.players[0].hand).toHaveLength(1);
   });
 
-  it("moves to the next active player when the current player finishes", () => {
+  it("allows any two demon cards to beat a single disciple card", () => {
     const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
-    const card = createDeck().find(c => c.rank === "5")!;
-    game.players[0].hand = [{ ...card, id: "last-card" }];
-    playCards(game, "player-1", ["last-card"]);
-    expect(game.players[0].finished).toBe(true);
-    expect(game.currentPlayerIndex).toBe(1);
+    const deck = createDeck();
+    const demon4 = { ...deck.find(c => c.rank === "4")!, id: "demon-4" };
+    const demonQ = { ...deck.find(c => c.rank === "Q")!, id: "demon-Q" };
+    game.players[0].hand = [demon4, demonQ];
+    game.tablePlay = { cards: [{ ...deck.find(c => c.rank === "3")!, id: "disciple-3" }], kind: "normal", playerId: "player-2" };
+    expect(getLegalPlays(game, "player-1")).toContainEqual([demon4, demonQ]);
+    playCards(game, "player-1", ["demon-4", "demon-Q"]);
+    expect(game.tablePlay?.cards.map(c => c.id)).toEqual(["demon-4", "demon-Q"]);
+  });
+
+  it("draws one card after a play, but the final card wins without drawing", () => {
+    const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
+    const played = { ...createDeck().find(c => c.rank === "5")!, id: "played" };
+    const held = { ...createDeck().find(c => c.rank === "4")!, id: "held" };
+    const draw = { ...createDeck().find(c => c.rank === "6")!, id: "drawn" };
+    game.players[0].hand = [played, held];
+    game.drawPile = [draw];
+    playCards(game, "player-1", ["played"]);
+    expect(game.players[0].hand.map(c => c.id)).toContain("drawn");
+    expect(game.drawPile).toHaveLength(0);
+
+    const finalGame = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
+    finalGame.players[0].hand = [{ ...played, id: "last" }];
+    finalGame.drawPile = [draw];
+    playCards(finalGame, "player-1", ["last"]);
+    expect(finalGame.status).toBe("finished");
+    expect(finalGame.winnerId).toBe("player-1");
+    expect(finalGame.players[0].hand).toHaveLength(0);
+    expect(finalGame.drawPile).toHaveLength(1);
   });
 
   it("returns final collection totals after the round ends", () => {
