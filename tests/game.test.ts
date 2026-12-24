@@ -50,7 +50,7 @@ describe("cards", () => {
       expect(compareSingle(card(rank), card("10"))).toBeGreaterThan(0);
     }
     expect(compareSingle(card("4"), card("6"))).toBe(0);
-    expect(compareSingle(card("9"), card("J")).toBe(0);
+    expect(compareSingle(card("9"), card("J"))).toBe(0);
     expect(compareSingle(card("5"), card("4"))).toBeGreaterThan(0);
   });
 });
