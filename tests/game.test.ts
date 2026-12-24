@@ -22,6 +22,17 @@ describe("cards", () => {
     expect(isValidGroup([deck[0], deck[1], deck[2], deck[3]])).toBe(false);
   });
 
+  it("allows jokers only as single cards, never as pairs or triples", () => {
+    const small = { id: "joker-small", rank: "SJ" as const, suit: "joker" as const };
+    const big = { id: "joker-big", rank: "BJ" as const, suit: "joker" as const };
+    const ordinary = createDeck().find(card => card.rank === "5")!;
+    expect(isValidGroup([small])).toBe(true);
+    expect(isValidGroup([big])).toBe(true);
+    expect(isValidGroup([small, big])).toBe(false);
+    expect(isValidGroup([small, ordinary])).toBe(false);
+    expect(isValidGroup([small, big, ordinary])).toBe(false);
+  });
+
   it("applies the disciple and demon hierarchy", () => {
     const card = (rank: any) => ({ id: rank, rank, suit: "spades" as const });
     expect(compareSingle(card("5"), card("8"))).toBeGreaterThan(0);
@@ -39,7 +50,7 @@ describe("cards", () => {
       expect(compareSingle(card(rank), card("10"))).toBeGreaterThan(0);
     }
     expect(compareSingle(card("4"), card("6"))).toBe(0);
-    expect(compareSingle(card("9"), card("J"))).toBe(0);
+    expect(compareSingle(card("9"), card("J")).toBe(0);
     expect(compareSingle(card("5"), card("4"))).toBeGreaterThan(0);
   });
 });
