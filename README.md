@@ -9,7 +9,8 @@
 - [x] 自动化测试与 GitHub Actions CI 配置
 - [ ] 完整验证全部规则边界
 - [x] 规则引擎到界面的展示模型
-- [ ] Cocos Creator 单机界面
+- [x] Cocos Creator 热座模式控制器与卡牌组件骨架
+- [ ] Cocos Creator 编辑器场景、Prefab 与视觉完善
 - [ ] 平台适配与在线对战
 
 ## 开发环境
@@ -39,3 +40,6 @@ npm run typecheck
 - 结算采用积分/趣味任务，不包含饮酒惩罚。
 
 界面接入方案见 `docs/cocos-ui-plan.md`。完整规则以 `docs/rules.md` 为准。
+
+
+Cocos Creator 3.x 接入骨架见 `cocos/README.md`。当前已提供 `GameController` 与 `CardButtonView`，仍需在 Creator 编辑器中创建场景和卡牌 Prefab 并绑定组件属性。
