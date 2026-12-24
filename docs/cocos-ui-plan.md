@@ -37,4 +37,6 @@
 
 ## Cocos Creator 项目初始化
 
-目前仓库包含可独立构建的 TypeScript 规则引擎与展示模型，尚未包含 Cocos Creator 编辑器生成的场景资源和项目配置。正式生成场景脚本前，需要确定使用的 Cocos Creator 版本，并在编辑器中新建对应版本项目，再将规则层与展示层接入。
+仓库已新增 `cocos/assets/scripts/GameController.ts` 与 `CardButtonView.ts`，提供 Cocos Creator 3.x 的单机热座控制器和可点击卡牌组件。它们通过 `createGame`、`playCards`、`passTurn` 与 `createGameViewModel` 调用现有规则层和展示层。
+
+当前仍未包含 Cocos Creator 编辑器生成的场景资源、Prefab 序列化文件和项目配置。接入步骤见 `cocos/README.md`；需要在 Creator 编辑器中新建项目、制作卡牌 Prefab 与主场景，并在 Inspector 中绑定组件属性。
