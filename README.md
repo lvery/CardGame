@@ -11,6 +11,7 @@
 - [x] 规则引擎到界面的展示模型
 - [x] Cocos Creator 热座模式控制器与卡牌组件骨架
 - [ ] Cocos Creator 编辑器场景、Prefab 与视觉完善
+- [x] Android APK GitHub Actions 工作流（需自托管构建机和完整 Creator 工程）
 - [ ] 平台适配与在线对战
 
 ## 开发环境
@@ -43,3 +44,5 @@ npm run typecheck
 
 
 Cocos Creator 3.x 接入骨架见 `cocos/README.md`。当前已提供 `GameController` 与 `CardButtonView`，仍需在 Creator 编辑器中创建场景和卡牌 Prefab 并绑定组件属性。
+
+Android APK 自动打包配置说明见 `docs/android-apk-workflow.md`。
