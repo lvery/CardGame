@@ -30,6 +30,18 @@ describe("cards", () => {
     expect(compareSingle(card("10"), card("5"))).toBeGreaterThan(0);
     expect(compareSingle(card("J"), card("10"))).toBeGreaterThan(0);
   });
+
+  it("treats 4, 6, 7, 9 and J as equal-rank small demons", () => {
+    const card = (rank: any) => ({ id: rank, rank, suit: "spades" as const });
+    for (const rank of ["4", "6", "7", "9", "J"]) {
+      expect(compareSingle(card(rank), card("Q"))).toBeLessThan(0);
+      expect(compareSingle(card(rank), card("K"))).toBeLessThan(0);
+      expect(compareSingle(card(rank), card("10"))).toBeGreaterThan(0);
+    }
+    expect(compareSingle(card("4"), card("6"))).toBe(0);
+    expect(compareSingle(card("9"), card("J"))).toBe(0);
+    expect(compareSingle(card("5"), card("4"))).toBeGreaterThan(0);
+  });
 });
 
 describe("game engine", () => {
@@ -63,7 +75,6 @@ describe("game engine", () => {
 
   it("returns final collection totals after the round ends", () => {
     const game = createGame({ playerNames: ["甲", "乙"], firstPlayerIndex: 0, random: () => 0.1 });
-    // Force a deterministic terminal state to exercise result aggregation.
     game.players[0].finished = true;
     game.players[1].finished = false;
     game.players[1].hand = [];
