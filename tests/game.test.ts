@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { compareSingle, createDeck, dealCards, isValidGroup } from "../src/game/cards.js";
+import { createGame, getLegalPlays, getRoundResult, passTurn, playCards } from "../src/game/engine.js";
+
+describe("cards", () => {
+  it("creates a standard 54-card deck with unique ids", () => {
+    const deck = createDeck();
+    expect(deck).toHaveLength(54);
+    expect(new Set(deck.map(card => card.id)).size).toBe(54);
+  });
+
+  it("deals four cards to everyone and one extra to the starter", () => {
+    const dealt = dealCards(createDeck(), 4, 2, () => 0.25);
+    expect(dealt.hands.map(hand => hand.length)).toEqual([4, 4, 5, 4]);
+    expect(dealt.drawPile).toHaveLength(37);
+  });
+
+  it("recognizes only same-rank normal groups up to three cards", () => {
+    const deck = createDeck();
+    expect(isValidGroup([deck[0], deck[1]])).toBe(true);
+    expect(isValidGroup([deck[0], deck[4]])).toBe(false);
+    expect(isValidGroup([deck[0], deck[1], deck[2], deck[3]])).toBe(false);
+  });
+
+  it("applies the disciple and demon hierarchy", () => {
+    const card = (rank: any) => ({ id: rank, rank, suit: "spades" as const });
+    expect(compareSingle(card("5"), card("8"))).toBeGreaterThan(0);
+    expect(compareSingle(card("8"), card("3"))).toBeGreaterThan(0);
+    expect(compareSingle(card("K"), card("Q"))).toBeGreaterThan(0);
+    expect(compareSingle(card("10"), card("5"))).toBeGreaterThan(0);
+    expect(compareSingle(card("J"), card("10"))).toBeGreaterThan(0);
+  });
+});
+
+describe("game engine", () => {
+  it("initializes a game for 2–6 players", () => {
+    const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 1, random: () => 0.2 });
+    expect(game.players[1].hand).toHaveLength(5);
+    expect(game.currentPlayerIndex).toBe(1);
+    expect(game.drawPile).toHaveLength(40);
+  });
+
+  it("rejects an out-of-turn action", () => {
+    const game = createGame({ playerNames: ["甲", "乙"], firstPlayerIndex: 0, random: () => 0.3 });
+    expect(() => passTurn(game, "player-2")).toThrow("还没轮到该玩家");
+  });
+
+  it("exposes legal plays for the current player", () => {
+    const game = createGame({ playerNames: ["甲", "乙"], firstPlayerIndex: 0, random: () => 0.1 });
+    expect(getLegalPlays(game, "player-1").length).toBeGreaterThan(0);
+  });
+
+  it("collects the table when a player passes", () => {
+    const game = createGame({ playerNames: ["甲", "乙"], firstPlayerIndex: 0, random: () => 0.1 });
+    const card = game.players[0].hand.find(c => c.rank !== "A" && c.rank !== "2")!;
+    playCards(game, "player-1", [card.id]);
+    const next = game.players[game.currentPlayerIndex];
+    passTurn(game, next.id);
+    expect(next.collectedCount).toBe(1);
+    expect(game.tablePlay).toBeNull();
+    expect(game.roundStarterId).toBe(next.id);
+  });
+
+  it("returns final collection totals after the round ends", () => {
+    const game = createGame({ playerNames: ["甲", "乙"], firstPlayerIndex: 0, random: () => 0.1 });
+    // Force a deterministic terminal state to exercise result aggregation.
+    game.players[0].finished = true;
+    game.players[1].finished = false;
+    game.players[1].hand = [];
+    game.players[0].collectedCount = 2;
+    game.players[1].collectedCount = 1;
+    game.status = "finished";
+    game.winnerId = "player-1";
+    expect(getRoundResult(game).collectorId).toBe("player-1");
+  });
+});
