@@ -19,7 +19,7 @@ describe("cards", () => {
     const deck = createDeck();
     expect(isValidGroup([deck[0], deck[13]])).toBe(true);
     expect(isValidGroup([deck[0], deck[1]])).toBe(false);
-    expect(isValidGroup([deck[0], deck[13], deck[26], deck[39]])).toBe(false);
+    expect(isValidGroup([deck[0], deck[1], deck[2], deck[3]])).toBe(false);
   });
 
   it("applies the disciple and demon hierarchy", () => {
@@ -71,6 +71,41 @@ describe("game engine", () => {
     expect(next.collectedCount).toBe(1);
     expect(game.tablePlay).toBeNull();
     expect(game.roundStarterId).toBe(next.id);
+  });
+
+  it("does not allow passing when leading an empty table", () => {
+    const game = createGame({ playerNames: ["甲", "乙"], firstPlayerIndex: 0 });
+    expect(() => passTurn(game, "player-1")).toThrow("当前没有桌面牌，不能过牌");
+  });
+
+  it("A skips exactly the next active player and keeps the table play", () => {
+    const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
+    const ace = createDeck().find(c => c.rank === "A")!;
+    game.players[0].hand = [{ ...ace, id: "test-A" }];
+    game.tablePlay = { cards: [{ ...createDeck()[0], id: "table-card" }], kind: "normal", playerId: "player-3" };
+    playCards(game, "player-1", ["test-A"]);
+    expect(game.skippedPlayerId).toBe("player-2");
+    expect(game.currentPlayerIndex).toBe(2);
+    expect(game.tablePlay?.cards[0].id).toBe("table-card");
+    expect(game.discardPile.some(c => c.id === "test-A")).toBe(true);
+  });
+
+  it("2 reverses direction before selecting the next player", () => {
+    const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
+    const two = createDeck().find(c => c.rank === "2")!;
+    game.players[0].hand = [{ ...two, id: "test-2" }];
+    playCards(game, "player-1", ["test-2"]);
+    expect(game.direction).toBe(-1);
+    expect(game.currentPlayerIndex).toBe(2);
+  });
+
+  it("moves to the next active player when the current player finishes", () => {
+    const game = createGame({ playerNames: ["甲", "乙", "丙"], firstPlayerIndex: 0 });
+    const card = createDeck().find(c => c.rank === "5")!;
+    game.players[0].hand = [{ ...card, id: "last-card" }];
+    playCards(game, "player-1", ["last-card"]);
+    expect(game.players[0].finished).toBe(true);
+    expect(game.currentPlayerIndex).toBe(1);
   });
 
   it("returns final collection totals after the round ends", () => {
