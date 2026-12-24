@@ -155,7 +155,7 @@ export function playCards(state: GameState, playerId: string, cardIds: string[])
     if (drawn) player.hand.push(drawn);
   }
   finishIfNeeded(state, player);
-  if (state.status === "finished") return state;
+  if ((state.status as GameState["status"]) === "finished") return state;
 
   if (isSkip) {
     const skippedIndex = nextActiveIndex(state, playerIndex);
