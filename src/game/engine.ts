@@ -28,20 +28,13 @@ function activePlayers(state: GameState): number[] {
 }
 
 function nextActiveIndex(state: GameState, from: number, direction = state.direction): number {
-  const active = activePlayers(state);
-  if (active.length === 0) return from;
+  if (activePlayers(state).length === 0) return from;
   let index = from;
   for (let attempts = 0; attempts < state.players.length; attempts++) {
     index = (index + direction + state.players.length) % state.players.length;
     if (!state.players[index].finished) return index;
   }
   return from;
-}
-
-function clearTable(state: GameState): void {
-  if (state.tablePlay) state.discardPile.push(...state.tablePlay.cards);
-  state.tablePlay = null;
-  state.skippedPlayerId = null;
 }
 
 function collectTable(state: GameState, playerIndex: number): void {
@@ -66,6 +59,7 @@ function finishIfNeeded(state: GameState): void {
       state.discardPile.push(...state.tablePlay.cards);
       state.tablePlay = null;
     }
+    state.skippedPlayerId = null;
     state.status = "finished";
     const max = Math.max(...state.players.map(p => p.collectedCount));
     state.winnerId = state.players.find(p => p.collectedCount === max)?.id ?? null;
@@ -73,6 +67,7 @@ function finishIfNeeded(state: GameState): void {
 }
 
 function canBeat(cards: Card[], table: TablePlay | null): boolean {
+  if (cards.length === 1 && isFunctionCard(cards[0])) return true;
   if (!table || table.kind !== "normal") return true;
   if (cards.length !== table.cards.length || cards.some(isFunctionCard)) return false;
   if (cards.length === 1 && isJoker(cards[0])) return true;
@@ -105,28 +100,36 @@ export function playCards(state: GameState, playerId: string, cardIds: string[])
   const playerIndex = state.currentPlayerIndex;
   const player = state.players[playerIndex];
   if (player.id !== playerId) throw new Error("还没轮到该玩家");
+  if (cardIds.length === 0 || new Set(cardIds).size !== cardIds.length) throw new Error("出牌包含无效卡牌");
   const cards = cardIds.map(id => player.hand.find(card => card.id === id));
-  if (cards.some(card => !card) || cards.length === 0) throw new Error("出牌包含无效卡牌");
+  if (cards.some(card => !card)) throw new Error("出牌包含无效卡牌");
   const selected = cards as Card[];
   if (!isValidGroup(selected) || !canBeat(selected, state.tablePlay)) throw new Error("这组牌不能压制当前桌面牌");
 
   player.hand = player.hand.filter(card => !cardIds.includes(card.id));
-  if (selected.length === 1 && selected[0].rank === "A") {
-    state.discardPile.push(selected[0]);
-    const skipped = nextActiveIndex(state, playerIndex);
-    state.skippedPlayerId = state.players[skipped].id;
-    state.currentPlayerIndex = nextActiveIndex(state, skipped);
-  } else if (selected.length === 1 && selected[0].rank === "2") {
-    state.discardPile.push(selected[0]);
-    state.direction = state.direction === 1 ? -1 : 1;
-    state.currentPlayerIndex = nextActiveIndex(state, playerIndex);
+  const isSkip = selected.length === 1 && selected[0].rank === "A";
+  const isReverse = selected.length === 1 && selected[0].rank === "2";
+
+  if (isSkip || isReverse) {
+    // 功能牌立即进入弃牌堆，不替换桌面正在比较的普通牌型。
+    state.discardPile.push(...selected);
+    if (isReverse) state.direction = state.direction === 1 ? -1 : 1;
   } else {
     state.tablePlay = { cards: selected, kind: "normal", playerId };
-    state.currentPlayerIndex = nextActiveIndex(state, playerIndex);
   }
 
   if (player.hand.length === 0) player.finished = true;
   finishIfNeeded(state);
+  if (state.status === "finished") return state;
+
+  if (isSkip) {
+    const skippedIndex = nextActiveIndex(state, playerIndex);
+    state.skippedPlayerId = state.players[skippedIndex].id;
+    state.currentPlayerIndex = nextActiveIndex(state, skippedIndex);
+  } else {
+    state.skippedPlayerId = null;
+    state.currentPlayerIndex = nextActiveIndex(state, playerIndex);
+  }
   return state;
 }
 
@@ -134,6 +137,7 @@ export function passTurn(state: GameState, playerId: string): GameState {
   if (state.status !== "playing") throw new Error("本局已经结束");
   const playerIndex = state.currentPlayerIndex;
   if (state.players[playerIndex].id !== playerId) throw new Error("还没轮到该玩家");
+  if (!state.tablePlay) throw new Error("当前没有桌面牌，不能过牌");
   collectTable(state, playerIndex);
   return state;
 }
