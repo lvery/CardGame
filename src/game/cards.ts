@@ -47,7 +47,9 @@ export function compareSingle(a: Card, b: Card): number {
   if (b.rank === "SJ") return -1;
 
   const disciples = ["3", "5", "8"];
-  const demons = ["J", "Q", "K"];
+  const smallDemons = ["4", "6", "7", "9", "J"];
+  const demons = [...smallDemons, "Q", "K"];
+
   if (a.rank === "10" && disciples.includes(b.rank)) return 1;
   if (b.rank === "10" && disciples.includes(a.rank)) return -1;
   if (disciples.includes(a.rank) && demons.includes(b.rank)) return 1;
@@ -59,7 +61,8 @@ export function compareSingle(a: Card, b: Card): number {
   if (disciples.includes(a.rank) && disciples.includes(b.rank)) {
     return Math.sign(disciplePower[a.rank] - disciplePower[b.rank]);
   }
-  const demonPower: Record<string, number> = { J: 1, Q: 2, K: 3 };
+
+  const demonPower: Record<string, number> = { "4": 1, "6": 1, "7": 1, "9": 1, J: 1, Q: 2, K: 3 };
   if (demons.includes(a.rank) && demons.includes(b.rank)) {
     return Math.sign(demonPower[a.rank] - demonPower[b.rank]);
   }
@@ -86,7 +89,6 @@ export function dealCards(
 
   const shuffled = shuffle(deck, random);
   const hands = Array.from({ length: playerCount }, () => [] as Card[]);
-  // Every player gets four cards; the starting player gets one extra.
   for (let n = 0; n < 4; n++) {
     for (let offset = 0; offset < playerCount; offset++) {
       const index = (firstPlayerIndex + offset) % playerCount;
